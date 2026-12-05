@@ -418,20 +418,19 @@ end
 
 local DarkBase = {
 	Dark = true,
-	GlassT = 0.12, Panel = WHITE, PanelT = 0.95,
-	Element = WHITE, ElementT = 0.94, HoverDelta = 0.04,
-	Stroke = WHITE, StrokeT = 0.28, ElementStrokeT = 0.76,
-	Text = RGB(240, 242, 248), SubText = RGB(162, 168, 186), Placeholder = RGB(122, 128, 146),
-	Field = BLACK, FieldT = 0.72, Shadow = BLACK, ShadowT = 0.28,
-	Track = WHITE, TrackT = 0.86, SheenT = 0.9, NoiseT = 0.96,
-	Backdrop = BLACK, BackdropT = 0.42,
-	Success = RGB(48, 209, 148), Warning = RGB(255, 196, 58), Error = RGB(242, 85, 96),
-	-- 主题色只点缀小部件; 大面积 (选中项 / 激活卡片) 用很淡的染色
-	InnerT = 0.55, IndicatorT = 0.9, ActiveT = 0.92, SelectT = 0.86,
-	GlassShade = RGB(184, 188, 206),
-	-- 环境光: 玻璃左上角 / 右下角透出的主题色强度 (透明度, 越小越浓)
-	GlowT = 0.85, GlowT2 = 0.91,
-	-- 中性色向主题色偏移的比例 (文字 / 次级文字 / 描边 / 卡片底)
+	GlassT = 0.10, Panel = WHITE, PanelT = 0.935,
+	Element = WHITE, ElementT = 0.925, HoverDelta = 0.055,
+	Stroke = WHITE, StrokeT = 0.22, ElementStrokeT = 0.70,
+	Text = RGB(242, 246, 255), SubText = RGB(166, 178, 205), Placeholder = RGB(126, 140, 170),
+	Field = BLACK, FieldT = 0.68, Shadow = BLACK, ShadowT = 0.24,
+	Track = WHITE, TrackT = 0.83, SheenT = 0.86, NoiseT = 0.965,
+	Backdrop = BLACK, BackdropT = 0.46,
+	Success = RGB(48, 220, 158), Warning = RGB(255, 202, 82), Error = RGB(255, 94, 116),
+	-- 选中控件保留轻量染色, 让新强调色不遮挡文字
+	InnerT = 0.50, IndicatorT = 0.86, ActiveT = 0.89, SelectT = 0.82,
+	GlassShade = RGB(168, 180, 214),
+	-- 更清晰的主题氛围光
+	GlowT = 0.79, GlowT2 = 0.86,
 	TintText = 0.04, TintSub = 0.12, TintStroke = 0.16, TintFill = 0.1,
 }
 
@@ -3476,6 +3475,31 @@ function WindUI:CreateWindow(cfg)
 		ZIndex = 5,
 		Parent = canvas,
 	})
+
+	-- Nidal Aurora rail: lightweight moving gradient under the title bar.
+	local auroraRail = Create("Frame", {
+		Name = "AuroraRail",
+		Position = UDim2.new(0, 18, 1, -2),
+		Size = UDim2.new(1, -36, 0, 2),
+		BackgroundColor3 = WHITE,
+		BackgroundTransparency = 0.18,
+		BorderSizePixel = 0,
+		ZIndex = 6,
+		Parent = topbar,
+	})
+	Corner(UDim.new(1, 0), auroraRail)
+	local auroraGradient = Create("UIGradient", {
+		Rotation = 0,
+		Offset = Vector2.new(-0.35, 0),
+		Transparency = NS({ { 0, 0.78 }, { 0.22, 0.12 }, { 0.5, 0.24 }, { 0.78, 0.12 }, { 1, 0.78 } }),
+		Parent = auroraRail,
+	})
+	Bind(auroraGradient, { Color = AccentSequence })
+	Tween(auroraGradient,
+		TweenInfo.new(5.2, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
+		{ Offset = Vector2.new(0.35, 0) }
+	)
+
 	local mac = cfg.Topbar and cfg.Topbar.ButtonsType == "Mac"
 	local titleHolder = Create("Frame", {
 		Name = "TitleHolder",
@@ -3530,7 +3554,12 @@ function WindUI:CreateWindow(cfg)
 		Size = UDim2.new(0, 0, 0, 18), AutomaticSize = Enum.AutomaticSize.X, Parent = titles,
 		Theme = { TextColor3 = function() return WHITE end },
 	})
-	Bind(Create("UIGradient", { Parent = titleLabel }), { Color = TitleSequence })
+	local titleGradient = Create("UIGradient", { Parent = titleLabel })
+	Bind(titleGradient, { Color = TitleSequence })
+	Tween(titleGradient,
+		TweenInfo.new(6.4, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
+		{ Offset = Vector2.new(0.22, 0) }
+	)
 	local authorLabel = Text({
 		Name = "Author", Text = W.Author or "", Font = "Regular", TextSize = 12, ZIndex = 5, LayoutOrder = 2,
 		Size = UDim2.new(0, 0, 0, 14), AutomaticSize = Enum.AutomaticSize.X, Visible = W.Author ~= nil and W.Author ~= "",
@@ -4439,8 +4468,16 @@ function WindUI:CreateWindow(cfg)
 			ZIndex = 6,
 			Parent = btn,
 		})
-		click.MouseEnter:Connect(function() st.Hover = true Restyle(hover, 6) end)
-		click.MouseLeave:Connect(function() st.Hover = false Restyle(hover, 4) end)
+		click.MouseEnter:Connect(function()
+			st.Hover = true
+			Restyle(hover, 6)
+			if icon then Spring(icon, { Position = UDim2.new(0, 16, 0.5, 0) }, 6, 0.78) end
+		end)
+		click.MouseLeave:Connect(function()
+			st.Hover = false
+			Restyle(hover, 4)
+			if icon then Spring(icon, { Position = UDim2.new(0, 14, 0.5, 0) }, 5, 0.82) end
+		end)
 		click.MouseButton1Click:Connect(function() W:SelectTab(tab) end)
 
 		local function restyleButton()
@@ -4493,6 +4530,7 @@ function WindUI:CreateWindow(cfg)
 		tab.Container = page
 		tab.UIElements.Main = btn
 		tab.UIElements.Page = page
+		tab.UIElements.IconScale = icon and Create("UIScale", { Scale = 1, Parent = icon }) or nil
 		tab.UIElements.Container = tabFrame
 		tab.UIElements.SubTabBar = subBar
 		tab._SubBar = subBar
@@ -4517,6 +4555,13 @@ function WindUI:CreateWindow(cfg)
 			other._Restyle()
 		end
 		if not same then
+			local iconScale = tab.UIElements.IconScale
+			if iconScale then
+				Spring(iconScale, { Scale = 1.20 }, 5.2, 0.52)
+				task.delay(0.14, function()
+					if iconScale.Parent then Spring(iconScale, { Scale = 1 }, 4.2, 0.62) end
+				end)
+			end
 			local page = tab.UIElements.Page
 			Set(page, { Position = UDim2.new(0, 0, 0, tab._PageY + 22) })
 			Spring(page, { Position = UDim2.new(0, 0, 0, tab._PageY) }, 3, 0.72)
